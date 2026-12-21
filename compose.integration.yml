@@ -1,0 +1,30 @@
+services:
+  database:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: central_qa_e2e
+      POSTGRES_USER: central_qa_e2e
+      POSTGRES_PASSWORD: central_qa_e2e_test_only
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 5s
+
+  backend:
+    build:
+      context: ${BACKEND_CONTEXT:-../central-qa-backend}
+      dockerfile: Dockerfile
+    depends_on:
+      database:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://database:5432/central_qa_e2e
+      DB_USERNAME: central_qa_e2e
+      DB_PASSWORD: central_qa_e2e_test_only
+      APP_SECURITY_ADMIN_EMAIL: admin@example.com
+      APP_SECURITY_ADMIN_INITIAL_PASSWORD: Admin123!Secure
+      JWT_SECRET: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+    ports:
+      - "18080:8080"

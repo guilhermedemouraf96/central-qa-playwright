@@ -1,0 +1,81 @@
+name: Execução Suítes de Regressão E2E
+
+on:
+  push:
+  pull_request:
+    branches:
+      - main
+  repository_dispatch:
+    types:
+      - frontend-push
+      - backend-build
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  integration:
+    name: Playwright with real backend and PostgreSQL
+    runs-on: ubuntu-latest
+    env:
+      BACKEND_CONTEXT: backend
+      FRONTEND_DIR: frontend
+      API_URL: http://127.0.0.1:18080
+    steps:
+      - name: Check out integration suite
+        uses: actions/checkout@v4
+
+      - name: Check out frontend revision
+        uses: actions/checkout@v4
+        with:
+          repository: guilhermedemouraf96/central-qa-frontend
+          ref: ${{ github.event.client_payload.frontend_sha || 'main' }}
+          path: frontend
+
+      - name: Check out backend revision
+        uses: actions/checkout@v4
+        with:
+          repository: guilhermedemouraf96/central-qa-backend
+          ref: ${{ github.event.client_payload.backend_sha || 'main' }}
+          path: backend
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install integration test dependencies
+        run: npm ci
+
+      - name: Install frontend dependencies
+        run: npm ci --prefix frontend
+
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps chromium
+
+      - name: Build frontend
+        run: npm --prefix frontend run build
+
+      - name: Type-check integration tests
+        run: npm run typecheck
+
+      - name: Start PostgreSQL and backend
+        run: docker compose -f compose.integration.yml up --detach --build --wait --wait-timeout 180
+
+      - name: Run full-stack integration tests
+        run: npm run test:e2e
+
+      - name: Upload Playwright report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: full-stack-playwright-report
+          path: playwright-report/
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Stop integration environment
+        if: always()
+        run: docker compose -f compose.integration.yml down --remove-orphans
