@@ -59,6 +59,6 @@ O relatório HTML fica em `playwright-report/`; os traces são mantidos para fal
 
 ## CI entre repositórios
 
-`.github/workflows/integration-e2e.yml` compila o frontend, sobe um PostgreSQL 16 e a imagem real do backend, então executa a suíte sem mocks. O workflow, chamado **Execução Suítes de Regressão E2E**, é acionado depois que o workflow `Frontend E2E` do frontend ou o workflow `CI` do backend termina com sucesso em um push. Ele testa as revisões exatas que passaram por esses workflows.
+`.github/workflows/integration-e2e.yml` compila o frontend, sobe um PostgreSQL 16 e a imagem real do backend, então executa a suíte sem mocks. O workflow, chamado **Execução Suítes de Regressão E2E**, é acionado depois de cada execução bem-sucedida do workflow `Frontend E2E` do frontend (push, pull request ou execução manual) e após o workflow `CI` do backend terminar com sucesso em um push. Ele testa as revisões exatas que passaram por esses workflows.
 
 Para habilitar os disparos, publique este projeto como `guilhermedemouraf96/central-qa-playwright` e configure um fine-grained token limitado a esse repositório, com **Contents: read and write**, no secret `CENTRAL_QA_INTEGRATION_DISPATCH_TOKEN` dos repositórios frontend e backend. Os workflows de origem são `central-qa-frontend/.github/workflows/notify-integration-e2e.yml` e `central-qa-backend/.github/workflows/notify-integration-e2e.yml`.

@@ -29,9 +29,10 @@ jobs:
       - name: Check out frontend revision
         uses: actions/checkout@v4
         with:
-          repository: guilhermedemouraf96/central-qa-frontend
+          repository: ${{ github.event.client_payload.frontend_repository || 'guilhermedemouraf96/central-qa-frontend' }}
           ref: ${{ github.event.client_payload.frontend_sha || 'main' }}
           path: frontend
+          persist-credentials: false
 
       - name: Check out backend revision
         uses: actions/checkout@v4
